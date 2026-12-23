@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ur-Latn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -131,8 +131,8 @@ dialog h3{margin-bottom:12px}
             
             
       <label for="qs">Questions</label>
-      <p class="hint">Har line mein ek sawal: <code>Sawal | Sahi jawab | Marks</code></p>
-      <textarea id="qs" placeholder="Normalization kya hai? | Data ki redundancy kam karne ka tareeqa | 5&#10;Primary key kya hai? | Har row ki unique pehchan | 3"></textarea>
+      <p class="hint">One question per line: <code>Question | Correct answer | Marks</code></p>
+      <textarea id="qs" placeholder="What is normalization? | A method to reduce data redundancy | 5&#10;What is a primary key? | A unique identifier for each row | 3"></textarea>
       <div class="preview-list" id="qprev"></div>
       <div class="row"><button class="btn" onclick="createExam()">Save Exam</button><span class="muted" id="qtot"></span></div>
       <p id="examMsg" class="msg" role="status"></p>
@@ -147,7 +147,7 @@ dialog h3{margin-bottom:12px}
         <div><label for="student">Student Name</label><input id="student"></div>
       </div>
       <label>Answer sheet photo (JPG/PNG)</label>
-      <div class="drop" id="drop" tabindex="0"><strong id="dropT">Drop the photo here or click to choose</strong><p>JPG ya PNG</p><img id="pv" hidden alt="Sheet ki jhalak"></div>
+      <div class="drop" id="drop" tabindex="0"><strong id="dropT">Drop the photo here or click to choose</strong><p>JPG or PNG</p><img id="pv" hidden alt="Sheet preview"></div>
       <input type="file" id="file" accept="image/*" hidden>
       <button class="btn" id="subBtn" onclick="submitSheet()">Check Now</button>
       <p id="subMsg" class="msg" role="status"></p>
@@ -170,7 +170,7 @@ dialog h3{margin-bottom:12px}
 
 <script>
 const $=id=>document.getElementById(id);
-// Page kisi aur jagah se khula ho (Live Server / double click) to bhi backend tak pohanche
+// Reach the backend even if the page is opened another way (Live Server / double click)
 const API=location.port==="8000"?"":"http://127.0.0.1:8000";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number.isInteger(+n)?+n:(+n).toFixed(1);
@@ -196,27 +196,27 @@ function parseQs(){
 $("qs").oninput=()=>{
   const q=parseQs();
   $("qprev").innerHTML=q.map((x,i)=>`<div class="pq"><span>${i+1}. ${esc(x.q)}</span><b>${fmt(x.marks)} marks</b></div>`).join("");
-  $("qtot").textContent=q.length?`${q.length} sawal · kul ${fmt(q.reduce((a,x)=>a+x.marks,0))} marks`:"";
+  $("qtot").textContent=q.length?`${q.length} questions · total ${fmt(q.reduce((a,x)=>a+x.marks,0))} marks`:"";
 };
 async function createExam(){
   const title=$("title").value.trim();
   const lines=$("qs").value.split("\n").filter(l=>l.trim());
   const questions=parseQs();
-  if(!title)return say("examMsg","Exam Name likhein.","err");
-  if(!lines.length)return say("examMsg","Kam az kam ek sawal likhein.","err");
+  if(!title)return say("examMsg","Enter an exam name.","err");
+  if(!lines.length)return say("examMsg","Enter at least one question.","err");
   if(questions.length!==lines.length){
     const i=lines.findIndex(l=>{const p=l.split("|").map(x=>x.trim());return p.length!==3||!p[0]||!p[1]||isNaN(parseFloat(p[2]))});
-    return say("examMsg",`Line ${i+1} ka format ghalat hai. Aise likhein: Sawal | Sahi jawab | Marks`,"err");
+    return say("examMsg",`Line ${i+1} has the wrong format. Use: Question | Correct answer | Marks`,"err");
   }
   try{
     const r=await fetch(API+"/api/exams",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,questions})});
-    if(!r.ok)return say("examMsg","Exam save nahi hua (server error "+r.status+").","err");
-    say("examMsg","Exam save ho gaya.","ok");$("title").value="";$("qs").value="";$("qs").oninput();
-  }catch(e){say("examMsg","Server band hai. Pehle backend chalayein.","err")}
+    if(!r.ok)return say("examMsg","Exam was not saved (server error "+r.status+").","err");
+    say("examMsg","Exam saved.","ok");$("title").value="";$("qs").value="";$("qs").oninput();
+  }catch(e){say("examMsg","The server is not running. Start the backend first.","err")}
 }
 async function loadExams(){
   const exams=await (await fetch(API+"/api/exams")).json();
-  $("examSel").innerHTML=exams.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join("")||`<option value="">Pehle Create Exam</option>`;
+  $("examSel").innerHTML=exams.map(e=>`<option value="${e.id}">${esc(e.title)}</option>`).join("")||`<option value="">Create an exam first</option>`;
 }
 
 /* upload */
@@ -231,20 +231,20 @@ drop.ondragleave=()=>drop.classList.remove("over");
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");pick(e.dataTransfer.files[0])};
 
 async function submitSheet(){
-  if(!file.files[0]||!$("student").value.trim())return say("subMsg","Naam aur file zaroori hain.","err");
-  if(!$("examSel").value)return say("subMsg","Pehle koi Create Exam.","err");
+  if(!file.files[0]||!$("student").value.trim())return say("subMsg","Student name and file are required.","err");
+  if(!$("examSel").value)return say("subMsg","Create an exam first.","err");
   const fd=new FormData();
   fd.append("exam_id",$("examSel").value);fd.append("student_name",$("student").value);fd.append("file",file.files[0]);
-  const b=$("subBtn");b.disabled=true;b.innerHTML='<span class="spin"></span>Sheet padhi ja rahi hai…';
-  say("subMsg","Check hone mein thora waqt lag sakta hai.");
+  const b=$("subBtn");b.disabled=true;b.innerHTML='<span class="spin"></span>Reading the sheet…';
+  say("subMsg","Checking may take a moment.");
   try{
     const r=await fetch(API+"/api/submit",{method:"POST",body:fd});const d=await r.json();
-    if(!r.ok)return say("subMsg",d.detail||"Masla aa gaya.","err");
+    if(!r.ok)return say("subMsg",d.detail||"Something went wrong.","err");
     say("subMsg","");
     $("subOut").innerHTML=`<div class="panel">${resultHTML(d,$("student").value,$("examSel").selectedOptions[0].text)}
-      <details><summary>Sheet se nikala gaya text</summary><pre>${esc(d.extracted_text)}</pre></details></div>`;
+      <details><summary>Text extracted from the sheet</summary><pre>${esc(d.extracted_text)}</pre></details></div>`;
     $("subOut").scrollIntoView({behavior:"smooth"});
-  }catch(e){say("subMsg","Server se rabta nahi hua.","err")}
+  }catch(e){say("subMsg","Could not reach the server.","err")}
   finally{b.disabled=false;b.textContent="Check Now"}
 }
 
@@ -252,10 +252,10 @@ async function submitSheet(){
 function resultHTML(d,name,exam){
   const items=(d.results||[]).map(x=>{
     const cls=+x.awarded>=+x.max?"full":+x.awarded>0?"part":"zero";
-    return `<div class="item ${cls}"><header><span>Sawal ${esc(x.q_no)}</span><span>${fmt(x.awarded)} / ${fmt(x.max)}</span></header>${x.feedback?`<p>${esc(x.feedback)}</p>`:""}</div>`}).join("");
+    return `<div class="item ${cls}"><header><span>Question ${esc(x.q_no)}</span><span>${fmt(x.awarded)} / ${fmt(x.max)}</span></header>${x.feedback?`<p>${esc(x.feedback)}</p>`:""}</div>`}).join("");
   const pct=d.max_total?Math.round(d.total/d.max_total*100):0;
   return `<div class="hero"><div class="mark"><b>${fmt(d.total)}</b><small>${fmt(d.max_total)}</small></div>
-    <div><h2>${esc(name||"Nateeja")}</h2><div class="muted">${pct}%${exam?" · "+esc(exam):""}</div></div></div>
+    <div><h2>${esc(name||"Result")}</h2><div class="muted">${pct}%${exam?" · "+esc(exam):""}</div></div></div>
     ${items?`<div class="bd">${items}</div>`:""}`;
 }
 
@@ -271,26 +271,26 @@ async function loadResults(){
           <div><h3>${esc(s.student_name)}</h3><div class="muted">${esc(s.exam_title)}</div></div></div>
         <span class="pill ${esc(s.status)}">${STATUS[s.status]||esc(s.status)}</span>
       </div>
-      <details><summary>Tafseel</summary><div class="bd">${(res.results||[]).map(x=>{
+      <details><summary>Details</summary><div class="bd">${(res.results||[]).map(x=>{
         const cls=+x.awarded>=+x.max?"full":+x.awarded>0?"part":"zero";
-        return `<div class="item ${cls}"><header><span>Sawal ${esc(x.q_no)}</span><span>${fmt(x.awarded)} / ${fmt(x.max)}</span></header><p>${esc(x.feedback)}</p></div>`}).join("")||'<p class="muted">Tafseel maujood nahi.</p>'}</div></details>
+        return `<div class="item ${cls}"><header><span>Question ${esc(x.q_no)}</span><span>${fmt(x.awarded)} / ${fmt(x.max)}</span></header><p>${esc(x.feedback)}</p></div>`}).join("")||'<p class="muted">No details available.</p>'}</div></details>
       <div class="tools">
-        <label for="r${s.id}">Recheck ki wajah</label>
-        <input id="r${s.id}" placeholder="masalan: Sawal 2 ka jawab durust tha">
-        <div class="row"><button class="btn pen sm" onclick="recheck(${s.id},this)">Recheck mangein</button>
+        <label for="r${s.id}">Reason for recheck</label>
+        <input id="r${s.id}" placeholder="e.g. My answer to question 2 was correct">
+        <div class="row"><button class="btn pen sm" onclick="recheck(${s.id},this)">Request recheck</button>
         <button class="btn ghost sm" onclick="override(${s.id},${+s.total})">Teacher override</button></div>
         <p id="m${s.id}" class="msg" role="status"></p>
-      </div></div>`}).join("")||`<div class="panel empty"><h3>Abhi koi sheet jama nahi hui</h3>Check ki hui sheets yahan nazar aayengi.</div>`;
+      </div></div>`}).join("")||`<div class="panel empty"><h3>No sheets submitted yet</h3>Checked sheets will appear here.</div>`;
 }
 
 async function recheck(id,btn){
   const reason=$("r"+id).value.trim();
-  if(!reason)return say("m"+id,"Pehle wajah likhein.","err");
-  btn.disabled=true;say("m"+id,"Dobara check ho raha hai…");
+  if(!reason)return say("m"+id,"Enter a reason first.","err");
+  btn.disabled=true;say("m"+id,"Rechecking…");
   const r=await fetch(API+"/api/recheck/"+id,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason})});
   const d=await r.json();
-  if(r.ok){say("m"+id,`Purane marks: ${fmt(d.old_total)} → Naye marks: ${fmt(d.new_total)}`,"ok");setTimeout(loadResults,1800)}
-  else{say("m"+id,d.detail||"Recheck nahi hua.","err");btn.disabled=false}
+  if(r.ok){say("m"+id,`Old marks: ${fmt(d.old_total)} → New marks: ${fmt(d.new_total)}`,"ok");setTimeout(loadResults,1800)}
+  else{say("m"+id,d.detail||"Recheck failed.","err");btn.disabled=false}
 }
 
 let ovId=null;

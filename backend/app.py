@@ -57,7 +57,7 @@ async def submit(exam_id: int = Form(...), student_name: str = Form(...), file: 
     with db.conn() as c:
         exam = c.execute("SELECT * FROM exams WHERE id=?", (exam_id,)).fetchone()
     if not exam:
-        raise HTTPException(404, "Exam nahi mila")
+        raise HTTPException(404, "Exam not found")
     ext = os.path.splitext(file.filename)[1] or ".jpg"
     path = os.path.join(UPLOADS, f"{uuid.uuid4().hex}{ext}")
     with open(path, "wb") as f:
@@ -66,7 +66,7 @@ async def submit(exam_id: int = Form(...), student_name: str = Form(...), file: 
         text = extract_text(path)
         result = grade(json.loads(exam["questions"]), text)
     except Exception as ex:
-        raise HTTPException(500, f"Checking nakam hui: {ex}")
+        raise HTTPException(500, f"Checking failed: {ex}")
     with db.conn() as c:
         cur = c.execute(
             "INSERT INTO submissions(exam_id, student_name, image_path, extracted_text, result, total, max_total)"
@@ -89,12 +89,12 @@ def recheck(sid: int, body: RecheckIn):
     with db.conn() as c:
         s = c.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
         if not s:
-            raise HTTPException(404, "Sheet nahi mili")
+            raise HTTPException(404, "Sheet not found")
         exam = c.execute("SELECT * FROM exams WHERE id=?", (s["exam_id"],)).fetchone()
     try:
         new = grade(json.loads(exam["questions"]), s["extracted_text"], body.reason)
     except Exception as ex:
-        raise HTTPException(500, f"Recheck nakam hua: {ex}")
+        raise HTTPException(500, f"Recheck failed: {ex}")
     with db.conn() as c:
         c.execute("INSERT INTO rechecks(submission_id, reason, old_total, new_total, result) VALUES(?,?,?,?,?)",
                   (sid, body.reason, s["total"], new["total"], json.dumps(new)))

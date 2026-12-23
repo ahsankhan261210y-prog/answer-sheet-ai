@@ -4,7 +4,7 @@ from ocr import client, model_name
 
 SYSTEM = (
     "You are a fair, consistent examiner. Grade the student's answer sheet against the "
-    "model answers. Give partial marks for partially correct answers. "
+    "model answers. Give partial marks for partially correct answers. Write all feedback in English. "
     "Reply with ONLY valid JSON, no markdown."
 )
 
