@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Answer Sheet Checker",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/backend/start.py",
+      "cwd": "${workspaceFolder}/backend",
+      "console": "integratedTerminal"
+    }
+  ]
+}

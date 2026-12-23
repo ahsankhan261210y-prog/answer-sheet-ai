@@ -1,0 +1,8 @@
+.env
+backend/.env
+backend/uploads/
+backend/__pycache__/
+backend/grading.db
+venv/
+__pycache__/
+*.pyc
